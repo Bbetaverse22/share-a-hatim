@@ -1016,6 +1016,7 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
           })}
         </div>
       </div>
+      <ShelfLegend typeKey={typeKey} />
       {selSec ? (
         <div className="scale-in" style={{ background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 9, boxShadow: 'var(--shadow)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
@@ -1031,6 +1032,25 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
       ) : (
         <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--textMuted)' }}>Bir cilde dokunun</p>
       )}
+    </div>
+  );
+}
+
+// Renk açıklaması: kitapların rengi ne anlatıyor
+function ShelfLegend({ typeKey = 'quran' }) {
+  const items = [
+    [SH_CLOTH.linen, 'Boş'],
+    [SH_TYPE_HUE[typeKey] || SH_TYPE_HUE.quran, 'Okunuyor'],
+    [SH_MINE, 'Benim'],
+    [SH_CLOTH.gold, 'Okundu'],
+  ];
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '6px 14px', margin: '-6px 0 12px', fontSize: 12, color: 'var(--textMuted)' }}>
+      {items.map(([c, l]) => (
+        <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ width: 9, height: 16, borderRadius: 2, background: shSpine(c, false), boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15)' }} />{l}
+        </span>
+      ))}
     </div>
   );
 }
