@@ -988,7 +988,7 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
   return (
     <div>
       <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}
-        style={{ perspective: 1100, display: 'flex', justifyContent: 'center', padding: '34px 0 20px', touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'grab', overflow: 'hidden', position: 'relative', zIndex: 0, isolation: 'isolate' }}>
+        style={{ perspective: 1100, display: 'flex', justifyContent: 'center', padding: '34px 0 20px', touchAction: 'pan-y', userSelect: 'none', cursor: 'grab', overflow: 'hidden' }}>
         <div style={{ position: 'relative', transformStyle: 'preserve-3d', transform: `rotateX(8deg) rotateY(${rot}deg)`, transition: drag.current ? 'none' : `transform 1.2s ${SH_EASE}`, display: 'flex', flexDirection: 'column', gap: 6, padding: '0 6px' }}>
           <div style={{ position: 'absolute', inset: '-14px -6px -4px', transform: `translateZ(-${D / 2 + 6}px)`, background: 'linear-gradient(oklch(24% 0.035 50), oklch(32% 0.04 52) 30%, oklch(28% 0.04 50))', borderRadius: 2 }} />
           <div style={{ position: 'absolute', top: -14, bottom: -4, left: -6, width: D + 12, transformOrigin: 'left', transform: `translateZ(${D / 2 + 6}px) rotateY(90deg)`, background: 'linear-gradient(90deg, oklch(40% 0.055 52), oklch(32% 0.05 50))' }} />
@@ -1045,7 +1045,7 @@ function ShelfLegend({ typeKey = 'quran' }) {
     [SH_CLOTH.gold, 'Okundu'],
   ];
   return (
-    <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '6px 14px', margin: '4px 0 12px', fontSize: 12, color: 'var(--textMuted)' }}>
+    <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '6px 14px', margin: '-6px 0 12px', fontSize: 12, color: 'var(--textMuted)' }}>
       {items.map(([c, l]) => (
         <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           <span style={{ width: 9, height: 16, borderRadius: 2, background: shSpine(c, false), boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15)' }} />{l}
