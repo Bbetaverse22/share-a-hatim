@@ -869,11 +869,10 @@ function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages, onUncla
       {myPending.length > 0 ? (
         <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
           {myPending.map(p => (
-            <div key={p} style={{ display:'flex', alignItems:'center', gap:6, background:'var(--cardClaimed)', border:'1.5px solid var(--border)', borderRadius:10, padding:'7px 10px' }}>
+            <div key={p} style={{ display:'flex', alignItems:'center', gap:5, background:'var(--cardClaimed)', border:'1.5px solid var(--border)', borderRadius:10, padding:'6px 7px' }}>
               {typeCfg.getItemName
                 ? <span style={{ fontSize:12, fontWeight:800, color:'var(--text)' }}>{typeCfg.sections.find(sec=>p>=sec.start&&p<=sec.end)?.title} · {typeCfg.getItemName(p)}</span>
-                : <><span style={{ fontSize:14, fontWeight:800, color:'var(--text)' }}>{p}</span>
-                   <span style={{ fontSize:10, color:'var(--textMuted)' }}>{itemLabel}</span></>}
+                : <span style={{ fontSize:14, fontWeight:800, color:'var(--text)' }} title={`${p}. ${itemLabel}`}>{p}</span>}
               <a href={getItemLink(p)} target="_blank" rel="noopener noreferrer"
                 style={{ fontSize:10, color:'var(--gold)', fontWeight:700, textDecoration:'none' }}>📖 Oku</a>
               <button onClick={() => onCompletePages([p])}
@@ -979,6 +978,8 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
   const secTitle = s => s.title || `${s.n}. ${typeCfg.sectionLabel.charAt(0) + typeCfg.sectionLabel.slice(1).toLowerCase()}`;
   const selSec = sections.find(s => s.n === sel);
   const selSt = selSec && sectionStats(selSec, pageList, currentUser);
+  // Opening a book's pages puts it back on the shelf, so it isn't still out when the window closes.
+  const open = s => { setSel(null); onOpenPages(s); };
 
   const down = e => { drag.current = { x: e.clientX, r: rot }; };
   const move = e => { if (!drag.current) return; setRot(Math.max(-40, Math.min(40, drag.current.r + (e.clientX - drag.current.x) * 0.25))); };
@@ -1005,7 +1006,7 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
                       <Book3D key={s.n} w={w} h={96 + ((s.n * 7) % 5) * 3} d={D}
                         cloth={shCloth(st, typeKey)} gold={st.d / st.tot} ribbon={st.mine}
                         label={String(s.n)} cover={secTitle(s)} on={sel === s.n}
-                        onClick={() => (sel === s.n ? onOpenPages(s) : setSel(s.n))} />
+                        onClick={() => (sel === s.n ? open(s) : setSel(s.n))} />
                     );
                   })}
                 </div>
@@ -1025,7 +1026,7 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
             <span style={{ color: 'var(--primary)', fontWeight: 700 }}>✓ {selSt.d}</span><span>● {selSt.c}</span><span>○ {selSt.f}</span>
             <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{selSt.who.slice(0, 3).join(', ')}{selSt.who.length > 3 ? ` +${selSt.who.length - 3}` : ''}</span>
           </div>
-          <Btn onClick={() => onOpenPages(selSec)}>Aç{selSt.f ? ` · ${selSt.f} boş` : ''} →</Btn>
+          <Btn onClick={() => open(selSec)}>Aç{selSt.f ? ` · ${selSt.f} boş` : ''} →</Btn>
         </div>
       ) : (
         <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--textMuted)' }}>Bir cilde dokunun · kitaplığı sağa-sola sürükleyin</p>
