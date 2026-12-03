@@ -679,7 +679,7 @@ function JuzPageModal({ juz, pageList, onClaimPages, onCompletePages, onUnclaimP
               {st==='claimed' && (
                 <div style={{ display:'flex', gap:4, marginTop:5, justifyContent:'center' }}>
                   <button onClick={ev=>{ev.stopPropagation();onCompletePages([p]);}} style={{ fontSize:12, padding:'4px 9px', borderRadius:5, border:'none', cursor:'pointer', background:'var(--primary)', color:'#fff', fontWeight:700 }}>✓</button>
-                  <button onClick={ev=>{ev.stopPropagation();onUnclaimPage(p);}} style={{ fontSize:12, padding:'4px 9px', borderRadius:5, cursor:'pointer', background:'transparent', color:'var(--textMuted)', border:'1px solid var(--border)' }}>✕</button>
+                  <button title="Bırak" aria-label="Bırak" onClick={ev=>{ev.stopPropagation(); if (window.confirm(`${e.claimedBy} için ${typeCfg.getItemName ? typeCfg.getItemName(p) : p + '. ' + itemLabel} bırakılsın mı?\n\nTekrar boş olur.`)) onUnclaimPage(p);}} style={{ fontSize:12, padding:'4px 9px', borderRadius:5, cursor:'pointer', background:'transparent', color:'var(--textMuted)', border:'1px solid var(--border)' }}>✕</button>
                 </div>
               )}
             </div>
@@ -832,7 +832,7 @@ function CreateModal({ onCreate, onClose }) {
 }
 
 // ── My Pages Panel ───────────────────────────────────────────────────────────
-function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages }) {
+function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages, onUnclaimPages }) {
   if (!currentUser) return null;
 
   const myPending = Object.entries(pageList)
@@ -847,6 +847,9 @@ function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages }) {
   if (myPending.length === 0 && myDoneCount === 0) return null;
 
   const { getItemLink, itemLabel } = typeCfg;
+  const itemText = p => typeCfg.getItemName ? typeCfg.getItemName(p) : `${p}. ${itemLabel}`;
+  const release = p => { if (window.confirm(`"${itemText(p)}" okumayı bırakmak istiyor musunuz?\n\nBaşkası alabilsin diye tekrar boş olur.`)) onUnclaimPages([p]); };
+  const releaseAll = () => { if (window.confirm(`${myPending.length} ${itemLabel} okumayı bırakmak istiyor musunuz?\n\nHepsi tekrar boş olur. Okuduklarınız (✓) kalır.`)) onUnclaimPages(myPending); };
 
   return (
     <div className="fade-in" style={{ background:'var(--surface)', borderRadius:20, padding:22, marginBottom:24, boxShadow:'var(--shadow)', border:'1.5px solid var(--gold)' }}>
@@ -859,6 +862,9 @@ function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages }) {
             {myDoneCount > 0 && <span style={{ color:'var(--primary)', fontWeight:700 }}>✓ {myDoneCount} tamamlandı</span>}
           </div>
         </div>
+        {myPending.length > 1 && (
+          <button onClick={releaseAll} style={{ fontSize:11, padding:'5px 10px', borderRadius:8, cursor:'pointer', background:'transparent', color:'var(--textMuted)', border:'1.5px solid var(--border)', fontWeight:700, whiteSpace:'nowrap' }}>Tümünü bırak</button>
+        )}
       </div>
       {myPending.length > 0 ? (
         <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
@@ -872,6 +878,8 @@ function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages }) {
                 style={{ fontSize:10, color:'var(--gold)', fontWeight:700, textDecoration:'none' }}>📖 Oku</a>
               <button onClick={() => onCompletePages([p])}
                 style={{ fontSize:10, padding:'3px 8px', borderRadius:6, border:'none', cursor:'pointer', background:'var(--primary)', color:'#fff', fontWeight:700 }}>✓</button>
+              <button onClick={() => release(p)} title="Bırak" aria-label="Bırak"
+                style={{ fontSize:10, padding:'3px 7px', borderRadius:6, cursor:'pointer', background:'transparent', color:'var(--textMuted)', border:'1px solid var(--border)', fontWeight:700 }}>✕</button>
             </div>
           ))}
         </div>
@@ -1101,6 +1109,12 @@ function HatimPage({ hatimToken, addMyHatim, goBack, currentUser, setCurrentUser
   };
 
   const unclaimPage = (p) => { db.ref(`hatimByToken/${hatimToken}/pageList/${p}`).remove(); };
+  // Give back pages someone took but won't read; finished pages are kept.
+  const unclaimPages = (pageNums) => {
+    const updates = {};
+    pageNums.forEach(p => { if (pageList[p] && !pageList[p].completedAt) updates[`hatimByToken/${hatimToken}/pageList/${p}`] = null; });
+    if (Object.keys(updates).length) db.ref().update(updates);
+  };
 
   return (
     <div style={{ maxWidth:1040, margin:'0 auto', padding:'24px 20px 60px' }}>
@@ -1144,7 +1158,7 @@ function HatimPage({ hatimToken, addMyHatim, goBack, currentUser, setCurrentUser
         )}
       </div>
 
-      <MyPagesPanel pageList={pageList} currentUser={currentUser} typeCfg={typeCfg} onCompletePages={completePages} />
+      <MyPagesPanel pageList={pageList} currentUser={currentUser} typeCfg={typeCfg} onCompletePages={completePages} onUnclaimPages={unclaimPages} />
 
       <div style={{ display:'flex', justifyContent:'flex-end', gap:6, marginBottom:8 }}>
         {[['shelf','📚 Raf'],['grid','▦ Liste']].map(([k,l]) => (
