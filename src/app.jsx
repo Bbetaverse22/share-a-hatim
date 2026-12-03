@@ -884,12 +884,175 @@ function MyPagesPanel({ pageList, currentUser, typeCfg, onCompletePages }) {
   );
 }
 
+// ── 3D Kitaplık (Share-a-Hatim v3 tasarımından) ─────────────────────────────
+// Harici kütüphane yok; sadece React + CSS 3D transform.
+// Veri modeli değişmez: sections (typeCfg.sections) + pageList + onOpenPages.
+
+const SH_EASE = 'cubic-bezier(.34,1.56,.64,1)';
+const shOk = (L, C, H, a) => `oklch(${L}% ${C} ${H}${a != null ? ` / ${a}` : ''})`;
+const SH_CLOTH = { linen: [90, 0.03, 85], emerald: [38, 0.08, 160], gold: [72, 0.12, 80] };
+const SH_FOIL = shOk(80, 0.12, 85);
+// Zümrüt, lacivert, turuncu, mor, bordo, petrol mavisi
+const SH_PALETTE = [[38, 0.08, 160], [34, 0.1, 262], [62, 0.15, 52], [38, 0.12, 305], [42, 0.12, 20], [44, 0.08, 225]];
+const shHue = i => SH_PALETTE[((i % SH_PALETTE.length) + SH_PALETTE.length) % SH_PALETTE.length];
+const shTint = ([L, C, H]) => [88, Math.min(0.06, C * 0.45), H];
+// Renk kuralı: Boş = krem · Okunuyor = hatim türünün rengi · Benim = kırmızımsı · Okundu = altın
+const SH_TYPE_HUE = { quran: [38, 0.13, 305], cevsen: [34, 0.1, 262], buyuk: [60, 0.15, 52], tevhid: [40, 0.09, 165], bedir: [44, 0.09, 225] };
+const SH_MINE = [48, 0.16, 25];
+// Templates are stored as type 'cevsen' + items, so tell them apart by their emoji.
+const SH_EMOJI_TYPE = { '📿': 'buyuk', '🕌': 'bedir', '🤲': 'tevhid' };
+const shTypeKey = hatim => (hatim && hatim.items && SH_EMOJI_TYPE[hatim.emoji]) || (hatim && hatim.type) || 'quran';
+const shCloth = (st, type) => st.mine ? SH_MINE : st.c > 0 ? (SH_TYPE_HUE[type] || SH_TYPE_HUE.quran) : SH_CLOTH.linen;
+
+function shSpine([L, C, H], bands = true) {
+  const sh = `linear-gradient(90deg, ${shOk(L - 12, C, H)} 0%, ${shOk(L, C, H)} 20%, ${shOk(L + 7, C, H)} 46%, ${shOk(L, C, H)} 74%, ${shOk(L - 14, C, H)} 100%)`;
+  if (!bands) return sh;
+  const b = L > 70 ? shOk(55, 0.08, 70) : SH_FOIL;
+  return `linear-gradient(to bottom, transparent 7%, ${b} 7% 8.5%, transparent 8.5% 11%, ${b} 11% 12%, transparent 12% 88%, ${b} 88% 89%, transparent 89% 91.5%, ${b} 91.5% 93%, transparent 93%), ${sh}`;
+}
+
+function sectionStats(sec, pageList, me) {
+  let d = 0, c = 0, mine = false; const who = new Set();
+  for (let p = sec.start; p <= sec.end; p++) {
+    const e = pageList[p]; if (!e) continue;
+    who.add(e.claimedBy);
+    if (e.completedAt) d++; else { c++; if (me && e.claimedBy === me) mine = true; }
+  }
+  const tot = sec.end - sec.start + 1;
+  return { d, c, f: tot - d - c, tot, mine, who: [...who] };
+}
+
+function Book3D({ w, h, d, cloth, gold = 0, ribbon = false, label = '', cover = '', on = false, onClick, plate = true, bands = true }) {
+  const full = gold >= 0.999;
+  const base = full ? SH_CLOTH.gold : cloth;
+  const dark = base[0] < 60;
+  return (
+    <div onClick={onClick} style={{ position: 'relative', width: w, height: h, flexShrink: 0, transformStyle: 'preserve-3d', cursor: onClick ? 'pointer' : 'default',
+      transform: on ? 'translateZ(44px) translateY(-10px) rotateY(-58deg)' : 'translateZ(0)', transition: `transform .8s ${SH_EASE}`, zIndex: on ? 2 : 1 }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `translateZ(${d / 2}px)`, background: shSpine(base, bands), borderRadius: 2,
+        boxShadow: `inset 0 1px 0 ${shOk(Math.min(98, base[0] + 18), base[1], base[2], 0.5)}, inset 0 -2px 0 rgba(0,0,0,.18)` }}>
+        {!full && gold > 0 && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${gold * 100}%`, background: shSpine(SH_CLOTH.gold, false), boxShadow: `0 -1px 0 ${shOk(88, 0.1, 88)}`, transition: `height .9s ${SH_EASE}`, borderRadius: '0 0 2px 2px' }} />}
+        {label && plate && w >= 16 && (
+          <div style={{ position: 'absolute', left: '50%', top: '42%', transform: 'translate(-50%,-50%)', minWidth: Math.min(w - 6, 22), padding: '3px 2px', borderRadius: 2,
+            background: shOk(Math.max(18, base[0] - 18), base[1] + 0.01, base[2]), border: `1px solid ${dark ? SH_FOIL : shOk(55, 0.08, 70)}`,
+            color: dark ? SH_FOIL : shOk(30, 0.05, 60), fontFamily: 'Amiri,serif', fontWeight: 700, fontSize: w > 22 ? 13 : 10, lineHeight: 1, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</div>
+        )}
+        {ribbon && <div style={{ position: 'absolute', top: -12, left: '50%', marginLeft: -2, width: 5, height: 22, background: shOk(50, 0.15, 30), clipPath: 'polygon(0 0,100% 0,100% 100%,50% 85%,0 100%)' }} />}
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: d, transformOrigin: 'top', transform: `translateZ(${d / 2}px) rotateX(-90deg)`,
+        background: `linear-gradient(to bottom, ${shOk(base[0] - 6, base[1], base[2])} 0 3px, transparent 3px), repeating-linear-gradient(90deg, ${shOk(95, 0.015, 88)} 0 1px, ${shOk(86, 0.02, 80)} 1px 2px)` }} />
+      <div style={{ position: 'absolute', top: 0, left: w, width: d, height: h, transformOrigin: 'left', transform: `translateZ(${d / 2}px) rotateY(90deg)`,
+        background: `linear-gradient(90deg, ${shOk(base[0] - 6, base[1], base[2])}, ${shOk(base[0] - 2, base[1], base[2])} 12%, ${shOk(base[0] - 10, base[1], base[2])})`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 2, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.12)' }}>
+        {cover && <div style={{ fontFamily: 'Amiri,serif', fontWeight: 700, fontSize: 11, lineHeight: 1.1, maxWidth: d - 10, overflowWrap: 'anywhere', textAlign: 'center',
+          color: dark ? SH_FOIL : shOk(30, 0.05, 60), border: `1px solid ${dark ? SH_FOIL : shOk(55, 0.08, 70)}`, borderRadius: 2, padding: '6px 4px', opacity: on ? 1 : 0, transition: 'opacity .4s .3s' }}>{cover}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ShelfPlank({ depth }) {
+  return (
+    <div style={{ position: 'relative', height: 12, transformStyle: 'preserve-3d' }}>
+      <div style={{ position: 'absolute', left: -6, right: -6, top: 0, height: depth + 12, transformOrigin: 'top', transform: `translateZ(${depth / 2 + 6}px) rotateX(-90deg)`, background: 'linear-gradient(oklch(50% 0.06 56), oklch(36% 0.05 50))' }} />
+      <div style={{ position: 'absolute', left: -12, right: -12, top: 0, bottom: 0, transform: `translateZ(${depth / 2 + 6}px)`, background: 'repeating-linear-gradient(90deg, oklch(47% 0.065 56) 0 9px, oklch(43% 0.06 53) 9px 11px, oklch(49% 0.065 58) 11px 19px)', boxShadow: '0 8px 10px -4px rgba(30,15,5,.45)' }} />
+    </div>
+  );
+}
+
+function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, typeKey = 'quran' }) {
+  const [sel, setSel] = useState(null);
+  const [rot, setRot] = useState(0);
+  const drag = useRef(null);
+  const D = 56;
+  const perRow = Math.min(10, sections.length);
+  const rows = [];
+  for (let i = 0; i < sections.length; i += perRow) rows.push(sections.slice(i, i + perRow));
+  const secTitle = s => s.title || `${s.n}. ${typeCfg.sectionLabel.charAt(0) + typeCfg.sectionLabel.slice(1).toLowerCase()}`;
+  const selSec = sections.find(s => s.n === sel);
+  const selSt = selSec && sectionStats(selSec, pageList, currentUser);
+
+  const down = e => { drag.current = { x: e.clientX, r: rot }; };
+  const move = e => { if (!drag.current) return; setRot(Math.max(-40, Math.min(40, drag.current.r + (e.clientX - drag.current.x) * 0.25))); };
+  const up = () => { drag.current = null; };
+
+  return (
+    <div>
+      <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}
+        style={{ perspective: 1100, display: 'flex', justifyContent: 'center', padding: '34px 0 20px', touchAction: 'pan-y', userSelect: 'none', cursor: 'grab', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', transformStyle: 'preserve-3d', transform: `rotateX(8deg) rotateY(${rot}deg)`, transition: drag.current ? 'none' : `transform 1.2s ${SH_EASE}`, display: 'flex', flexDirection: 'column', gap: 6, padding: '0 6px' }}>
+          <div style={{ position: 'absolute', inset: '-14px -6px -4px', transform: `translateZ(-${D / 2 + 6}px)`, background: 'linear-gradient(oklch(24% 0.035 50), oklch(32% 0.04 52) 30%, oklch(28% 0.04 50))', borderRadius: 2 }} />
+          <div style={{ position: 'absolute', top: -14, bottom: -4, left: -6, width: D + 12, transformOrigin: 'left', transform: `translateZ(${D / 2 + 6}px) rotateY(90deg)`, background: 'linear-gradient(90deg, oklch(40% 0.055 52), oklch(32% 0.05 50))' }} />
+          <div style={{ position: 'absolute', top: -14, bottom: -4, left: 'calc(100% + 6px)', width: D + 12, transformOrigin: 'left', transform: `translateZ(${D / 2 + 6}px) rotateY(90deg)`, background: 'linear-gradient(90deg, oklch(46% 0.06 56), oklch(38% 0.055 52))' }} />
+          <div style={{ position: 'absolute', top: -30, left: -16, right: -16, height: 16, transform: `translateZ(${D / 2 + 10}px)`, background: 'linear-gradient(oklch(54% 0.06 58), oklch(40% 0.06 52))', borderRadius: 2, boxShadow: '0 4px 8px -2px rgba(0,0,0,.3)' }} />
+          {rows.map((row, ri) => {
+            const rowTot = row.reduce((a, s) => a + (s.end - s.start + 1), 0);
+            return (
+              <div key={ri} style={{ position: 'relative', display: 'flex', flexDirection: 'column', transformStyle: 'preserve-3d' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 112, padding: '0 4px', transformStyle: 'preserve-3d' }}>
+                  {row.map(s => {
+                    const st = sectionStats(s, pageList, currentUser);
+                    const w = sections.length >= 20 ? 27 : Math.max(18, Math.min(46, Math.round(290 * st.tot / rowTot)));
+                    return (
+                      <Book3D key={s.n} w={w} h={96 + ((s.n * 7) % 5) * 3} d={D}
+                        cloth={shCloth(st, typeKey)} gold={st.d / st.tot} ribbon={st.mine}
+                        label={String(s.n)} cover={secTitle(s)} on={sel === s.n}
+                        onClick={() => (sel === s.n ? onOpenPages(s) : setSel(s.n))} />
+                    );
+                  })}
+                </div>
+                <ShelfPlank depth={D} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {selSec ? (
+        <div className="scale-in" style={{ background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 9, boxShadow: 'var(--shadow)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+            <div style={{ fontFamily: 'Amiri,serif', fontSize: 22, color: 'var(--text)' }}>{secTitle(selSec)}</div>
+            <div style={{ fontSize: 12, color: 'var(--textMuted)', whiteSpace: 'nowrap' }}>{selSec.title ? `${selSt.tot} ${typeCfg.itemLabel}` : `${selSec.start}–${selSec.end}`}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 14, fontSize: 12, color: 'var(--textMuted)' }}>
+            <span style={{ color: 'var(--primary)', fontWeight: 700 }}>✓ {selSt.d}</span><span>● {selSt.c}</span><span>○ {selSt.f}</span>
+            <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{selSt.who.slice(0, 3).join(', ')}{selSt.who.length > 3 ? ` +${selSt.who.length - 3}` : ''}</span>
+          </div>
+          <Btn onClick={() => onOpenPages(selSec)}>Aç{selSt.f ? ` · ${selSt.f} boş` : ''} →</Btn>
+        </div>
+      ) : (
+        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--textMuted)' }}>Bir cilde dokunun · kitaplığı sağa-sola sürükleyin</p>
+      )}
+    </div>
+  );
+}
+
+// Panel kartları için küçük raf (opsiyonel)
+function MiniShelf({ sections, pageList, currentUser, typeKey = 'quran' }) {
+  const n = sections.length, w = n > 20 ? 8 : n > 10 ? 16 : 30;
+  return (
+    <div style={{ perspective: 700, display: 'flex', justifyContent: 'center', padding: '8px 0 4px' }}>
+      <div style={{ transform: 'rotateX(16deg)', transformStyle: 'preserve-3d' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 1, padding: '0 4px', transformStyle: 'preserve-3d' }}>
+          {sections.map((s, i) => { const st = sectionStats(s, pageList, currentUser); return (
+            <Book3D key={s.n} w={w} h={36 + ((i * 7) % 5) * 4} d={20} cloth={shCloth(st, typeKey)} gold={st.d / st.tot} plate={false} bands={w > 12} />
+          ); })}
+        </div>
+        <div style={{ position: 'relative', height: 6, transformStyle: 'preserve-3d' }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 24, transformOrigin: 'top', transform: 'translateZ(12px) rotateX(-90deg)', background: 'oklch(48% 0.06 55)' }} />
+          <div style={{ position: 'absolute', inset: 0, transform: 'translateZ(12px)', background: 'linear-gradient(oklch(52% 0.06 58), oklch(40% 0.06 52))' }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Hatim Page ────────────────────────────────────────────────────────────────
 function HatimPage({ hatimToken, addMyHatim, goBack, currentUser, setCurrentUser }) {
   const { hatim, loading } = useHatim(hatimToken);
   const [openJuz, setOpenJuz] = useState(null);
   const [showShare, setShowShare] = useState(false);
   const [showInstall, setShowInstall] = useState(false);
+  const [view, setView] = useState(() => ls('sha_view', 'shelf'));
   useHatimManifest(hatim && !hatim.deletedAt ? hatimToken : null, hatim && hatim.title);
 
   // Add to my list on first visit
@@ -983,9 +1146,19 @@ function HatimPage({ hatimToken, addMyHatim, goBack, currentUser, setCurrentUser
 
       <MyPagesPanel pageList={pageList} currentUser={currentUser} typeCfg={typeCfg} onCompletePages={completePages} />
 
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(138px, 1fr))', gap:10 }}>
-        {typeCfg.sections.map(j => <JuzCard key={j.n} juz={j} pageList={pageList} onOpenPages={setOpenJuz} typeCfg={typeCfg} />)}
+      <div style={{ display:'flex', justifyContent:'flex-end', gap:6, marginBottom:8 }}>
+        {[['shelf','📚 Raf'],['grid','▦ Liste']].map(([k,l]) => (
+          <button key={k} onClick={()=>{ setView(k); lsSet('sha_view', k); }}
+            style={{ fontSize:12, padding:'5px 10px', borderRadius:8, cursor:'pointer', fontWeight:700,
+              border:'1.5px solid var(--border)', background: view===k ? 'var(--primary)' : 'transparent',
+              color: view===k ? '#fff' : 'var(--textMuted)' }}>{l}</button>
+        ))}
       </div>
+      {view === 'shelf'
+        ? <Bookshelf sections={typeCfg.sections} pageList={pageList} onOpenPages={setOpenJuz} currentUser={currentUser} typeCfg={typeCfg} typeKey={shTypeKey(hatim)} />
+        : <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(138px, 1fr))', gap:10 }}>
+            {typeCfg.sections.map(j => <JuzCard key={j.n} juz={j} pageList={pageList} onOpenPages={setOpenJuz} typeCfg={typeCfg} />)}
+          </div>}
 
       {openJuz && openJuz.start === openJuz.end && <SingleItemModal juz={openJuz} pageList={pageList} typeCfg={typeCfg}
         onClaimPages={claimPages} onCompletePages={completePages} onUnclaimPage={unclaimPage} onClose={()=>setOpenJuz(null)} />}
@@ -1051,6 +1224,7 @@ function DashboardHatimCard({ id, onOpen, onRemove }) {
               onMouseEnter={e=>e.currentTarget.style.opacity='1'} onMouseLeave={e=>e.currentTarget.style.opacity='0.45'}>🗑</button>
           </div>
         </div>
+        <MiniShelf sections={typeCfg.sections} pageList={pageList} currentUser={ls('sha_me', '')} typeKey={shTypeKey(hatim)} />
         <div style={{ marginTop:8, height:3, borderRadius:3, background:'var(--surfaceAlt)', overflow:'hidden' }}>
           <div style={{ height:'100%', width:`${pct}%`, background:'var(--gold)', borderRadius:3, transition:'width 0.6s ease' }} />
         </div>
