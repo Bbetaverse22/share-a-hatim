@@ -1029,7 +1029,7 @@ function Bookshelf({ sections, pageList, onOpenPages, currentUser, typeCfg, type
           <Btn onClick={() => open(selSec)}>Aç{selSt.f ? ` · ${selSt.f} boş` : ''} →</Btn>
         </div>
       ) : (
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--textMuted)' }}>Bir cilde dokunun · kitaplığı sağa-sola sürükleyin</p>
+        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--textMuted)' }}>Bir cilde dokunun</p>
       )}
     </div>
   );
